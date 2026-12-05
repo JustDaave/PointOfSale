@@ -10,11 +10,12 @@ type Props = {
   title: string;
   message: string;
   confirmLabel: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 };
 
-export function Dialog({ visible, title, message, confirmLabel, onConfirm, onCancel }: Props) {
+export function Dialog({ visible, title, message, confirmLabel, cancelLabel = "Cancel", onConfirm, onCancel }: Props) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
 
@@ -26,7 +27,7 @@ export function Dialog({ visible, title, message, confirmLabel, onConfirm, onCan
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
           <View style={styles.actions}>
-            <Button label="Cancel" onPress={onCancel} variant="text" />
+            <Button label={cancelLabel} onPress={onCancel} variant="text" />
             <Button label={confirmLabel} onPress={onConfirm} variant="text" />
           </View>
         </Pressable>
@@ -41,6 +42,6 @@ function createStyles(colors: ThemeColors) {
     dialog: { width: "100%", maxWidth: 400, padding: 24, borderRadius: shape.extraLarge, backgroundColor: colors.surfaceContainerHigh },
     title: { ...type.headlineSmall, color: colors.onSurface },
     message: { ...type.bodyMedium, color: colors.onSurfaceVariant, marginTop: 16 },
-    actions: { flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 24 },
+    actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8, marginTop: 24 },
   });
 }

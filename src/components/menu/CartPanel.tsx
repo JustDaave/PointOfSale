@@ -13,9 +13,9 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 // The current order. Reads the cart from OrderContext so the screens
 // don't have to pass the cart and all its functions down as props.
-type Props = { isCheckingOut: boolean; onCheckout: () => void };
+type Props = { isCheckingOut: boolean; onCheckout: () => void; onSkipReceipt: () => void };
 
-export function CartPanel({ isCheckingOut, onCheckout }: Props) {
+export function CartPanel({ isCheckingOut, onCheckout, onSkipReceipt }: Props) {
   const { colors } = useTheme();
   const { cart, changeQuantity, clearOrder } = useOrder();
   const styles = createStyles(colors);
@@ -68,6 +68,13 @@ export function CartPanel({ isCheckingOut, onCheckout }: Props) {
           large
           onPress={onCheckout}
           style={styles.payButton}
+        />
+        {/* For when no printer is available, the receipt can be reprinted from Orders */}
+        <Button
+          disabled={cart.length === 0 || isCheckingOut}
+          label="Charge without receipt"
+          onPress={onSkipReceipt}
+          variant="text"
         />
       </View>
     </View>

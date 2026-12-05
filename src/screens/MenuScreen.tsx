@@ -6,6 +6,7 @@ import { CategoryRail } from "@/components/menu/CategoryRail";
 import { OrderSummaryBar } from "@/components/menu/OrderSummaryBar";
 import { ProductGrid } from "@/components/menu/ProductGrid";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Dialog } from "@/components/ui/Dialog";
 import { Snackbar } from "@/components/ui/Snackbar";
 import { TextField } from "@/components/ui/TextField";
 import { icons } from "@/constants/icons";
@@ -15,6 +16,7 @@ import { useOrder } from "@/context/OrderContext";
 import { useTheme } from "@/context/ThemeContext";
 import { categories, menuItems } from "@/data/menu";
 import { MenuItem } from "@/types/menu";
+import { Order } from "@/types/order";
 import { formatMoney } from "@/utils/format";
 import { calculateTotals, countItemsSold, createOrder, sortByPopularity } from "@/utils/orders";
 import { createReceiptHtml } from "@/utils/receipt";
@@ -39,6 +41,8 @@ export function MenuScreen() {
   const [message, setMessage] = useState("");
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [orderSheetOpen, setOrderSheetOpen] = useState(false);
+  // Order whose receipt failed to print (no printer, print dialog cancelled, ...)
+  const [unprintedOrder, setUnprintedOrder] = useState<Order | null>(null);
 
   // Close the order sheet when leaving this screen (for example to scan an ID)
   useFocusEffect(
@@ -61,23 +65,60 @@ export function MenuScreen() {
     Haptics.selectionAsync();
   }
 
-  async function handleCheckout() {
+  async function saveOrder(order: Order) {
+    await finishOrder(order);
+    setOrderSheetOpen(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setMessage(`Order #${order.number} sent · ${formatMoney(order.total)}`);
+  }
+
+  // printReceipt is false when the cashier taps "Skip receipt", for example when no printer is set up.
+  // Receipts can still be printed later from the Orders screen.
+  async function handleCheckout(printReceipt = true) {
     if (!staff || isCheckingOut || cart.length === 0) return;
 
     setIsCheckingOut(true);
     const order = createOrder(cart, customer, staff.name);
     try {
-      await Print.printAsync({ html: createReceiptHtml(order) });
-      await finishOrder(order);
-      setOrderSheetOpen(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setMessage(`Order #${order.number} sent · ${formatMoney(order.total)}`);
+      if (printReceipt) {
+        try {
+          await Print.printAsync({ html: createReceiptHtml(order) });
+        } catch {
+          // Let the cashier finish the order anyway instead of getting stuck
+          setUnprintedOrder(order);
+          return;
+        }
+      }
+      await saveOrder(order);
     } catch {
-      setMessage("Receipt not printed. The order is still open, try again.");
+      setMessage("Order could not be saved. Try again.");
     } finally {
       setIsCheckingOut(false);
     }
   }
+
+  async function handleFinishWithoutReceipt() {
+    const order = unprintedOrder;
+    setUnprintedOrder(null);
+    if (!order) return;
+    try {
+      await saveOrder(order);
+    } catch {
+      setMessage("Order could not be saved. Try again.");
+    }
+  }
+
+  const receiptDialog = (
+    <Dialog
+      cancelLabel="Keep order open"
+      confirmLabel="Finish without receipt"
+      message="The receipt couldn't be printed. You can finish the order without one and reprint it later from Orders."
+      onCancel={() => setUnprintedOrder(null)}
+      onConfirm={handleFinishWithoutReceipt}
+      title="Receipt not printed"
+      visible={unprintedOrder !== null}
+    />
+  );
 
   if (isTablet) {
     return (
@@ -108,10 +149,15 @@ export function MenuScreen() {
             />
           </View>
           <View style={styles.cart}>
-            <CartPanel isCheckingOut={isCheckingOut} onCheckout={handleCheckout} />
+            <CartPanel
+              isCheckingOut={isCheckingOut}
+              onCheckout={() => handleCheckout(true)}
+              onSkipReceipt={() => handleCheckout(false)}
+            />
           </View>
         </View>
         <Snackbar message={message} onDismiss={() => setMessage("")} />
+        {receiptDialog}
       </SafeAreaView>
     );
   }
@@ -127,13 +173,20 @@ export function MenuScreen() {
       <OrderSummaryBar
         itemCount={itemCount}
         onOpenOrder={() => setOrderSheetOpen(true)}
-        onSend={handleCheckout}
+        onSend={() => handleCheckout(true)}
         sending={isCheckingOut}
         total={total}
       />
       <BottomSheet onClose={() => setOrderSheetOpen(false)} visible={orderSheetOpen}>
-        <CartPanel isCheckingOut={isCheckingOut} onCheckout={handleCheckout} />
+        <CartPanel
+          isCheckingOut={isCheckingOut}
+          onCheckout={() => handleCheckout(true)}
+          onSkipReceipt={() => handleCheckout(false)}
+        />
+        {/* Inside the sheet so it shows on top of it */}
+        {orderSheetOpen && receiptDialog}
       </BottomSheet>
+      {!orderSheetOpen && receiptDialog}
     </SafeAreaView>
   );
 }
