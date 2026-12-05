@@ -7,15 +7,21 @@ import { Order } from "@/types/order";
 import { formatDateTime, formatMoney } from "@/utils/format";
 import { StyleSheet, Text, View } from "react-native";
 
-type Props = { order: Order; onReprint: (order: Order) => void };
+type Props = { order: Order; onPress: (order: Order) => void; onReprint: (order: Order) => void };
 
-export function OrderCard({ order, onReprint }: Props) {
+// Tapping the card opens the receipt, the print button reprints it right away
+export function OrderCard({ order, onPress, onReprint }: Props) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const itemSummary = order.lines.map((line) => `${line.quantity}× ${line.name}`).join(", ");
 
   return (
-    <Card style={styles.card} variant="outlined">
+    <Card
+      accessibilityLabel={`Order ${order.number}, ${formatMoney(order.total)}. Opens the receipt`}
+      onPress={() => onPress(order)}
+      style={styles.card}
+      variant="outlined"
+    >
       <View style={styles.top}>
         <View style={styles.flex}>
           <Text style={styles.number}>Order #{order.number}</Text>

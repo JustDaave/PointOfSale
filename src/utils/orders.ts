@@ -55,3 +55,22 @@ export function getFavoriteProducts(orders: Order[], limit = 3) {
     .sort((a, b) => b.quantity - a.quantity)
     .slice(0, limit);
 }
+
+export function isToday(isoString: string) {
+  return new Date(isoString).toDateString() === new Date().toDateString();
+}
+
+// Numbers for the Today tab on the Orders screen: "How did we do this shift?"
+export function getDailySummary(orders: Order[]) {
+  const todaysOrders = orders.filter((order) => isToday(order.createdAt));
+  const totalSales = todaysOrders.reduce((sum, order) => sum + order.total, 0);
+  const orderCount = todaysOrders.length;
+  return {
+    orders: todaysOrders,
+    totalSales,
+    orderCount,
+    averageOrder: orderCount === 0 ? 0 : totalSales / orderCount,
+    topSellers: getFavoriteProducts(todaysOrders, 3),
+    recentOrders: todaysOrders.slice(0, 5), // orders are saved newest first
+  };
+}

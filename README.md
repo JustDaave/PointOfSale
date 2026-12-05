@@ -2,7 +2,7 @@
 
 DESIGNED FOR TABLET AND MOBILE
 
-A responsive React Native point-of-sale app built with Expo SDK 58 and Expo Router, styled with Material Design 3. Staff sign in with a PIN, build orders from the menu, and print a receipt at checkout. Customers can be added by scanning the barcode on their driver's license, which shows their age, ID validity, visits, and favorite products. Orders and customers are saved on the device, and the app has a light and dark theme.
+A responsive React Native point-of-sale app built with Expo SDK 58 and Expo Router, styled with Material Design 3. Staff sign in with a PIN, build orders from the menu, and print a receipt at checkout (or skip it when no printer is available). The Orders screen has a Today tab that summarizes the shift with total sales, order count, average order value, the top three sellers, and the five most recent sales, plus a History tab with every saved order. Any receipt can be viewed or reprinted from either tab. Customers can be added by scanning the barcode on their driver's license, which shows their age, ID validity, visits, and favorite products. Orders and customers are saved on the device, and the app has a light and dark theme.
 
 ## How this app uses Material Design
 
