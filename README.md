@@ -24,7 +24,7 @@ For the Layout of my app it switches between the phone and tablet layout at the 
 
 Expo Router is also provided by `expo-router` for file-based navigation, route parameters, and protected routes.
 
-## Screenshots
+## Wireframes
 
 ### Register and order
 
